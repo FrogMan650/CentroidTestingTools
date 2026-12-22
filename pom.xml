@@ -12,18 +12,12 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <javafx.version>27.0.1.1</javafx.version>
-        <gluonfx.plugin.version>1.0.29</gluonfx.plugin.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-web</artifactId>
             <version>${javafx.version}</version>
         </dependency>
         <dependency>
@@ -35,33 +29,121 @@
 
     <build>
         <plugins>
+            <!-- 1. Clean Plugin with force=true to delete read-only jpackage .exe files -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>3.4.0</version>
+                <configuration>
+                    <force>true</force>
+                </configuration>
+            </plugin>
+
+            <!-- 2. Compiler Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
             </plugin>
+
+            <!-- 3. Run in VS Code during development -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.frogman650.CentroidTestingTools</mainClass>
+                    <mainClass>com.frogman650/com.frogman650.CentroidTestingTools</mainClass>
                     <options>
                         <option>--enable-native-access=com.fazecast.jSerialComm</option>
                     </options>
                 </configuration>
             </plugin>
+
+            <!-- 4. Put main JAR directly into target/libs -->
             <plugin>
-                <groupId>com.gluonhq</groupId>
-                <artifactId>gluonfx-maven-plugin</artifactId>
-                <version>${gluonfx.plugin.version}</version>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
                 <configuration>
-                    <target>host</target>
-                    <mainClass>com.frogman650.CentroidTestingTools</mainClass>
-                    <bundlesList>
-                        <bundle>javafx.web</bundle>
-                    </bundlesList>
+                    <outputDirectory>${project.build.directory}/libs</outputDirectory>
                 </configuration>
+            </plugin>
+
+            <!-- 5. Copy all dependencies into target/libs during 'package' -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/libs</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 6. Run jpackage automatically at the end of 'package' -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+        <!-- 1. Strip Read-Only flags from jpackage .exe files right before 'clean' -->
+                    <execution>
+                        <id>remove-readonly-before-clean</id>
+                        <phase>pre-clean</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>cmd.exe</executable>
+                            <arguments>
+                                <argument>/c</argument>
+                                <argument>if exist "${project.build.directory}\dist" attrib -R /S /D "${project.build.directory}\dist\*.*"</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+
+                    <!-- 2. Run jpackage automatically at the end of 'package' -->
+                    <execution>
+                        <id>jpackage-exe</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/jpackage.exe</executable>
+                            <arguments>
+                                <argument>--type</argument>
+                                <argument>app-image</argument>
+                                <argument>--name</argument>
+                                <argument>CentroidTestingTools</argument>
+                                <argument>--icon</argument>
+                                <argument>${project.basedir}/src/main/resources/com/frogman650/LK_logo.ico</argument>
+                                <argument>--input</argument>
+                                <argument>${project.build.directory}/libs</argument>
+                                <argument>--main-jar</argument>
+                                <argument>${project.build.finalName}.jar</argument>
+                                <argument>--main-class</argument>
+                                <argument>com.frogman650.CentroidTestingTools</argument>
+                                <argument>--module-path</argument>
+                                <argument>${project.build.directory}/libs</argument>
+                                <argument>--add-modules</argument>
+                                <argument>javafx.controls,java.net.http,com.fazecast.jSerialComm</argument>
+                                <argument>--java-options</argument>
+                                <argument>--enable-native-access=com.fazecast.jSerialComm</argument>
+                                <argument>--dest</argument>
+                                <argument>${project.build.directory}/dist</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

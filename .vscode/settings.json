@@ -6,15 +6,11 @@
             "debug": false
         },
         {
-            "command": "gluonfx:run",
+            "command": "javafx:run",
             "debug": false
         },
         {
-            "command": "gluonfx:runagent",
-            "debug": false
-        },
-        {
-            "command": "gluonfx:build",
+            "command": "package",
             "debug": false
         },
     ]

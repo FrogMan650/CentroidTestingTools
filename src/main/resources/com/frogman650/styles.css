@@ -15,3 +15,25 @@
     -fx-border-style: solid;
     -fx-border-width: 1;
 } */
+
+#topBarHBox {
+    -fx-alignment: CENTER_LEFT;
+}
+
+#toolTip {
+    -fx-effect: none;
+    -fx-font-size: 12;
+    -fx-opacity: 0.9;
+    -fx-padding: 3;
+    -fx-text-alignment: CENTER;
+    -fx-background-color: rgb(0, 0, 0, 0.7);
+    /* background radius must be set to 4px for linux */
+    -fx-background-radius: 4px;
+}
+
+#toolTip .text {
+    -fx-fill: white;
+    /* A stroke must be defined for linux */
+    -fx-stroke: black;
+    -fx-stroke-width: 0;
+}

@@ -1,7 +1,7 @@
 module com.frogman650 {
     requires javafx.controls;
-    requires javafx.web;
     requires com.fazecast.jSerialComm;
+    requires java.net.http;
 
     exports com.frogman650;
 }
